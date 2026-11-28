@@ -23,7 +23,8 @@
   /* price chart */
   .pchart{margin-top:24px;padding:16px 18px 10px}
   .pchart .head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
-  .pchart .chgline{font-size:13px;color:var(--muted);min-height:20px}
+  .pchart .chgline{font-size:13px;color:var(--muted);min-height:20px;line-height:20px;flex:1 1 340px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pchart .seg{flex:none}
   .pchart .chgline b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
   .seg::-webkit-scrollbar{display:none}
@@ -352,6 +353,18 @@
     if(range.gran<86400) return d.toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
   }
+  /* compact "from → to" for the hover change line, short enough to stay on one line on phones:
+     1D shows times, 1W dates with the hour, longer ranges dates only (with the year on 1Y+ or across years) */
+  function spanLabel(a,b){
+    function one(t){
+      var d=new Date(t);
+      if(range.id==="1D") return d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+      if(range.id==="1W") return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric"});
+      var yrs=/^(1Y|2Y|5Y|All|Max)$/.test(range.id) || new Date(a).getUTCFullYear()!==(b==null?new Date():new Date(b)).getUTCFullYear();
+      return d.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"})+(yrs?" ’"+String(d.getUTCFullYear()).slice(2):"");
+    }
+    return one(a)+" → "+(b==null?"now":one(b));
+  }
   function setChg(from,to,label){
     var ch=(to/from-1)*100, el=document.getElementById("chgLine");
     el.innerHTML='<b class="chg '+(ch>=0?"up":"down")+'">'+(to>=from?"+":"−")+fmtUSD(Math.abs(to-from))+' ('+BTC.fmtPct(ch,2)+')</b> '+label;
@@ -400,7 +413,7 @@
       var tt=document.getElementById("pcTip");
       tt.innerHTML='<h3>'+fmtTip(q.t,q.live)+'</h3><div class="row"><span class="nm">BTC</span><span class="vv">'+fmtUSD(q.p,2)+'</span></div>';
       if(e) BTC.placeTip(tt,box,e);
-      setChg(first,q.p,"since "+fmtTip(t0)+(q.live?"":" · to "+fmtTip(q.t)));
+      setChg(first,q.p,spanLabel(t0,q.live?null:q.t));
     }
     function unfocus(){ hoverI=null; document.getElementById("pcFocus").innerHTML=""; document.getElementById("pcTip").classList.remove("on"); setChg(first,last,"past "+range.id); }
     var hz=document.getElementById("pcHz");

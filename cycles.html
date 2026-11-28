@@ -562,7 +562,7 @@ function buildTables(){
     var rows=c.points.map(function(p){
       return "<tr><td>"+p.m+"</td><td>"+fmtMonth(p.date)+"</td><td>"+fmtUSD(p.usd)+"</td>"+(usd?"":"<td>"+p.pct.toFixed(1)+"%</td>")+"</tr>";
     }).join("");
-    html+='<details><summary style="color:'+meta.hex+'">'+meta.name+' — '+c.points.length+' months (halving '+meta.halving+')</summary><div class="twrap"><table><thead><tr><th>Month #</th><th>Month</th><th>Close (USD)</th>'+(usd?"":"<th>Position</th>")+'</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+    html+='<details data-k="'+meta.id+'"><summary style="color:'+meta.hex+'">'+meta.name+' — '+c.points.length+' months (halving '+meta.halving+')</summary><div class="twrap"><table><thead><tr><th>Month #</th><th>Month</th><th>Close (USD)</th>'+(usd?"":"<th>Position</th>")+'</tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   });
   if(!usd){
     /* median extension table — normalized positions only, scaled view */
@@ -570,9 +570,16 @@ function buildTables(){
       function pv(id){ var p=null; cyc(id).points.forEach(function(q){ if(q.m===f.m) p=q; }); return p?p.pct.toFixed(1)+"%":"—"; }
       return "<tr><td>"+f.m+"</td><td>"+pv("c2012")+"</td><td>"+pv("c2016")+"</td><td>"+pv("c2020")+"</td><td>"+f.median.toFixed(1)+"%</td><td>"+f.min.toFixed(1)+"% – "+f.max.toFixed(1)+"%</td></tr>";
     }).join("");
-    html+='<details><summary>Prior-cycle median — months '+FORECAST[0].m+'–43 (dashed grey line &amp; band on the chart)</summary><div class="twrap"><table><thead><tr><th>Month #</th><th>2012 cycle</th><th>2016 cycle</th><th>2020 cycle</th><th>Median</th><th>Band (min – max)</th></tr></thead><tbody>'+frows+'</tbody></table></div></details>';
+    html+='<details data-k="median"><summary>Prior-cycle median — months '+FORECAST[0].m+'–43 (dashed grey line &amp; band on the chart)</summary><div class="twrap"><table><thead><tr><th>Month #</th><th>2012 cycle</th><th>2016 cycle</th><th>2020 cycle</th><th>Median</th><th>Band (min – max)</th></tr></thead><tbody>'+frows+'</tbody></table></div></details>';
   }
-  document.getElementById("tables").innerHTML=html;
+  /* the live price rebuilds these tables every few seconds: keep the reader's open boxes and scroll position */
+  var host=document.getElementById("tables"), keep={};
+  host.querySelectorAll("details[open]").forEach(function(d){ var w=d.querySelector(".twrap"); keep[d.dataset.k]=w?w.scrollTop:0; });
+  host.innerHTML=html;
+  host.querySelectorAll("details").forEach(function(d){
+    if(!(d.dataset.k in keep)) return;
+    d.open=true; var w=d.querySelector(".twrap"); if(w) w.scrollTop=keep[d.dataset.k];
+  });
 }
 buildTables();
 
